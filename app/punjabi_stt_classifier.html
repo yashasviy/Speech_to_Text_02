@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAKSHAK.asr — Punjabi Audio Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&family=Noto+Sans+Gurmukhi:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:          #07080d;
+  --s1:          #0c0e16;
+  --s2:          #111320;
+  --s3:          #161928;
+  --border:      #1c1f30;
+  --border2:     #252840;
+  --text:        #dde1f5;
+  --muted:       #5c627a;
+  --dim:         #2e3148;
+  --accent:      #6d6aff;
+  --a2:          #9b98ff;
+  --aglow:       rgba(109,106,255,.14);
+  --safe:        #21d97a;
+  --safe-bg:     rgba(33,217,122,.07);
+  --safe-b:      rgba(33,217,122,.22);
+  --warn:        #f0a500;
+  --warn-bg:     rgba(240,165,0,.07);
+  --warn-b:      rgba(240,165,0,.22);
+  --danger:      #ff4560;
+  --danger-bg:   rgba(255,69,96,.07);
+  --danger-b:    rgba(255,69,96,.22);
+  --critical:    #ff1744;
+  --mono:        'JetBrains Mono', monospace;
+  --sans:        'Space Grotesk', sans-serif;
+  --gurmukhi:    'Noto Sans Gurmukhi', sans-serif;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* grid bg */
+body::after {
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(109,106,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(109,106,255,.025) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* noise */
+body::before {
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:0;
+  opacity:.5;
+}
+
+.wrap {
+  position:relative;z-index:1;
+  max-width:1080px;
+  margin:0 auto;
+  padding:0 24px 100px;
+}
+
+/* ── HEADER ─────────────────────────────────────────────────── */
+header {
+  padding:36px 0 28px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:16px;
+}
+
+.brand { display:flex;flex-direction:column;gap:6px; }
+
+.brand-name {
+  font-size:30px;font-weight:700;letter-spacing:-1px;
+  background:linear-gradient(120deg,#fff 0%,var(--a2) 60%,var(--accent) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+.brand-sub {
+  font-family:var(--gurmukhi);
+  font-size:12px;color:var(--muted);letter-spacing:.5px;
+}
+
+.version-pill {
+  font-family:var(--mono);font-size:10px;letter-spacing:1.5px;
+  color:var(--accent);
+  background:var(--aglow);
+  border:1px solid rgba(109,106,255,.28);
+  padding:5px 12px;border-radius:20px;
+}
+
+/* ── SECTION LABELS ──────────────────────────────────────────── */
+.sec-label {
+  font-family:var(--mono);font-size:9px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--muted);
+  display:flex;align-items:center;gap:8px;margin-bottom:14px;
+}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── UPLOAD ZONE ─────────────────────────────────────────────── */
+.upload-area { margin-top:36px; }
+
+.drop-zone {
+  border:2px dashed var(--border2);
+  border-radius:16px;
+  padding:48px 28px;
+  text-align:center;
+  cursor:pointer;
+  background:var(--s1);
+  position:relative;overflow:hidden;
+  transition:border-color .2s, background .2s, box-shadow .2s;
+}
+.drop-zone::before {
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(109,106,255,.07),transparent 65%);
+  pointer-events:none;
+}
+.drop-zone:hover,.drop-zone.drag {
+  border-color:var(--accent);
+  background:var(--s2);
+  box-shadow:0 0 40px rgba(109,106,255,.1);
+}
+
+.drop-icon {
+  width:54px;height:54px;margin:0 auto 18px;
+  background:var(--s3);border:1px solid var(--border2);
+  border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:26px;
+}
+.drop-title {font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.drop-hint {font-family:var(--mono);font-size:11px;color:var(--muted);}
+#fileInput{display:none;}
+
+/* file chips */
+.file-list {margin-top:14px;display:flex;flex-direction:column;gap:8px;}
+
+.file-chip {
+  display:flex;align-items:center;gap:12px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:10px;padding:10px 14px;
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+  animation:slideIn .18s ease;
+}
+.file-chip .fname{flex:1;color:var(--text);font-size:12px;}
+.file-chip .fsize{font-size:10px;}
+.file-chip .rem{cursor:pointer;background:none;border:none;color:var(--dim);font-size:16px;padding:0 2px;line-height:1;transition:color .15s;}
+.file-chip .rem:hover{color:var(--danger);}
+
+/* ── CONFIG BLOCK ────────────────────────────────────────────── */
+.config-block {
+  margin-top:28px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:16px;padding:22px 24px;
+}
+
+.cfg-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;
+}
+@media(max-width:600px){.cfg-grid{grid-template-columns:1fr;}}
+
+.cfg-item label {
+  display:block;
+  font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:6px;
+}
+
+.cfg-input,.cfg-select {
+  width:100%;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;
+  color:var(--text);font-family:var(--mono);font-size:12px;
+  outline:none;transition:border-color .18s;
+  -webkit-appearance:none;appearance:none;
+}
+.cfg-input:focus,.cfg-select:focus{border-color:var(--accent);}
+.cfg-input::placeholder{color:var(--dim);}
+
+.full-col{grid-column:span 2;}
+@media(max-width:600px){.full-col{grid-column:span 1;}}
+
+/* ── WEIGHTS DISPLAY ─────────────────────────────────────────── */
+.weights-row {
+  display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;
+}
+.weight-pill {
+  display:flex;align-items:center;gap:6px;
+  background:var(--s3);border:1px solid var(--border);
+  border-radius:6px;padding:5px 10px;
+  font-family:var(--mono);font-size:10px;color:var(--muted);
+}
+.weight-dot {width:7px;height:7px;border-radius:50%;}
+
+/* ── ANALYZE BUTTON ──────────────────────────────────────────── */
+.run-btn {
+  margin-top:22px;width:100%;
+  background:var(--accent);color:#fff;border:none;
+  border-radius:12px;padding:15px 28px;
+  font-family:var(--sans);font-size:15px;font-weight:700;
+  cursor:pointer;transition:all .2s;
+  position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.run-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);
+  transform:translateX(-100%);transition:transform .4s ease;
+}
+.run-btn:hover::before{transform:translateX(100%);}
+.run-btn:hover{background:#5c59f0;box-shadow:0 8px 32px rgba(109,106,255,.3);}
+.run-btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;box-shadow:none;}
+.run-btn:disabled::before{display:none;}
+
+/* progress */
+.prog-wrap{margin-top:14px;display:none;}
+.prog-wrap.on{display:block;}
+.prog-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--a2));width:0%;transition:width .35s ease;}
+.prog-msg{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:6px;min-height:16px;}
+
+/* ── RESULTS ─────────────────────────────────────────────────── */
+.results-area{margin-top:48px;}
+
+/* empty */
+.empty {
+  text-align:center;padding:60px 24px;
+  font-family:var(--mono);font-size:12px;color:var(--muted);
+}
+.empty-ico{font-size:40px;margin-bottom:14px;opacity:.35;}
+
+/* RESULT CARD */
+.rcard {
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:18px;margin-bottom:22px;overflow:hidden;
+  animation:fadeUp .25s ease;
+}
+
+/* card header */
+.rc-head {
+  display:flex;align-items:center;gap:14px;
+  padding:16px 20px;border-bottom:1px solid var(--border);
+  flex-wrap:wrap;gap:12px;
+}
+.rc-ico {
+  width:38px;height:38px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+}
+.rc-name{font-size:14px;font-weight:600;flex:1;min-width:0;}
+.rc-meta{font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+/* verdict badge */
+.vbadge {
+  display:flex;align-items:center;gap:7px;
+  padding:6px 14px;border-radius:20px;
+  font-size:11px;font-weight:700;letter-spacing:.6px;flex-shrink:0;
+}
+.vbadge.safe   {background:var(--safe-bg);border:1px solid var(--safe-b);color:var(--safe);}
+.vbadge.moderate{background:var(--warn-bg);border:1px solid var(--warn-b);color:var(--warn);}
+.vbadge.unsafe {background:var(--danger-bg);border:1px solid var(--danger-b);color:var(--danger);}
+.vbadge.critical{background:rgba(255,23,68,.1);border:1px solid rgba(255,23,68,.3);color:var(--critical);}
+.vdot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2s infinite;}
+
+/* audio player bar */
+.audio-bar{padding:14px 20px;border-bottom:1px solid var(--border);background:var(--s2);}
+.audio-bar audio{width:100%;height:32px;filter:invert(.05);}
+
+/* transcript block */
+.tc-block{padding:20px 22px;border-bottom:1px solid var(--border);}
+.block-ttl{font-family:var(--mono);font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.block-ttl::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.transcript-box {
+  font-family:var(--gurmukhi);font-size:15px;line-height:2;color:var(--text);
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:14px 18px;
+}
+
+.fword {
+  background:rgba(255,69,96,.18);color:var(--danger);
+  border-radius:4px;padding:1px 6px;font-weight:600;
+  border-bottom:2px solid rgba(255,69,96,.6);cursor:help;
+  position:relative;
+}
+.fword::after{
+  content:attr(data-tip);
+  position:absolute;bottom:calc(100%+6px);left:50%;transform:translateX(-50%);
+  background:#1a1c2e;border:1px solid var(--danger-b);
+  color:var(--text);font-family:var(--mono);font-size:9px;
+  padding:5px 9px;border-radius:6px;white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .18s;z-index:10;
+}
+.fword:hover::after{opacity:1;}
+
+.summary-note{
+  font-family:var(--mono);font-size:10px;color:var(--muted);
+  margin-top:10px;padding:8px 12px;
+  background:var(--s3);border-radius:6px;border-left:3px solid var(--accent);
+}
+
+/* analysis block */
+.an-block{padding:20px 22px;}
+
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px;}
+@media(max-width:600px){.stats-row{grid-template-columns:1fr 1fr;}}
+
+.stat-box{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:14px 16px;
+}
+.sbl{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.sbv{font-size:22px;font-weight:700;letter-spacing:-.5px;}
+
+/* sus meter */
+.sus-block{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:16px 18px;margin-top:12px;
+}
+.sus-top{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;}
+.sus-pct{font-size:38px;font-weight:700;letter-spacing:-2px;}
+.sus-note{font-family:var(--mono);font-size:10px;color:var(--muted);max-width:400px;line-height:1.5;}
+
+.meter-track{height:10px;background:var(--border);border-radius:5px;overflow:hidden;position:relative;}
+.meter-fill{
+  height:100%;border-radius:5px;
+  transition:width 1.2s cubic-bezier(0.16,1,0.3,1);
+  position:relative;
+}
+.meter-fill::after{
+  content:'';position:absolute;right:-1px;top:-3px;
+  width:16px;height:16px;border-radius:50%;
+  background:inherit;box-shadow:0 0 10px currentColor;
+}
+.meter-ticks{
+  display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:6px;
+}
+
+/* layer breakdown */
+.layer-scores{
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px;
+}
+@media(max-width:600px){.layer-scores{grid-template-columns:1fr;}}
+
+.layer-box{
+  background:var(--s3);border:1px solid var(--border);
+  border-radius:8px;padding:12px 14px;
+}
+.lbl-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.lbl-name{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
+.lbl-pct{font-family:var(--mono);font-size:11px;font-weight:600;}
+.lbl-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.lbl-fill{height:100%;border-radius:2px;transition:width 1s ease;}
+.lbl-desc{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:5px;}
+
+/* flagged words chips */
+.flags-section{margin-top:16px;}
+.flags-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+.flag-chip{
+  display:flex;align-items:center;gap:6px;
+  background:var(--danger-bg);border:1px solid var(--danger-b);
+  color:var(--danger);font-family:var(--mono);font-size:11px;
+  padding:5px 11px;border-radius:6px;font-weight:500;cursor:default;
+}
+.flag-cat{opacity:.5;font-size:9px;}
+
+/* timestamps */
+.ts-block{padding:0 22px 20px;}
+.ts-row{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 14px;background:var(--s2);
+  border-radius:8px;margin-bottom:8px;
+  border-left:3px solid var(--danger);font-size:12px;
+}
+.ts-time{
+  font-family:var(--mono);font-size:10px;color:var(--accent);
+  background:var(--aglow);padding:3px 8px;border-radius:4px;white-space:nowrap;flex-shrink:0;
+}
+.ts-w{color:var(--danger);font-weight:600;font-family:var(--gurmukhi);}
+.ts-ctx{color:var(--muted);font-family:var(--mono);font-size:10px;flex:1;}
+
+/* category breakdown */
+.cat-grid{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;
+}
+.cat-pill{
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:9px;letter-spacing:.5px;
+  padding:4px 10px;border-radius:4px;border:1px solid;
+}
+
+/* export row */
+.export-row{
+  display:flex;gap:8px;padding:14px 22px;
+  border-top:1px solid var(--border);background:var(--s2);
+}
+.exp-btn{
+  display:flex;align-items:center;gap:5px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.5px;
+  padding:6px 14px;border-radius:6px;cursor:pointer;border:1px solid var(--border);
+  background:var(--s3);color:var(--muted);transition:all .18s;
+}
+.exp-btn:hover{border-color:var(--accent);color:var(--text);}
+
+/* error card */
+.err-card{
+  background:var(--s1);border:1px solid var(--warn-b);
+  border-radius:12px;padding:16px 20px;margin-bottom:16px;
+  display:flex;align-items:center;gap:12px;
+  font-family:var(--mono);font-size:11px;
+  animation:fadeUp .2s ease;
+}
+.err-ico{font-size:18px;}
+.err-msg{color:var(--warn);}
+
+/* ── ANIMATIONS ──────────────────────────────────────────────── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:translateX(0);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+.spinner{
+  display:inline-block;width:13px;height:13px;
+  border:2px solid rgba(255,255,255,.2);border-top-color:#fff;
+  border-radius:50%;animation:spin .65s linear infinite;
+}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* divider */
+hr.div{border:none;border-top:1px solid var(--border);margin:36px 0;}
+
+/* ── WAVEFORM ─────────────────────────────────────────────────── */
+.waveform-wrap{
+  padding:14px 20px 10px;
+  border-bottom:1px solid var(--border);
+  background:var(--s2);
+}
+.waveform-canvas{
+  width:100%;height:56px;display:block;
+  border-radius:6px;cursor:pointer;
+}
+.wf-controls{
+  display:flex;align-items:center;gap:10px;margin-top:8px;
+  font-family:var(--mono);font-size:10px;color:var(--muted);
+}
+.wf-btn{
+  background:var(--s3);border:1px solid var(--border2);
+  border-radius:6px;padding:4px 10px;cursor:pointer;
+  color:var(--muted);font-family:var(--mono);font-size:10px;
+  transition:all .15s;
+}
+.wf-btn:hover{border-color:var(--accent);color:var(--text);}
+.wf-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.wf-time{margin-left:auto;}
+
+/* ── BATCH SUMMARY DASHBOARD ────────────────────────────────────── */
+.batch-dashboard{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:16px;padding:22px 24px;margin-bottom:28px;
+  animation:fadeUp .3s ease;
+}
+.batch-stats{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px;
+}
+@media(max-width:700px){.batch-stats{grid-template-columns:repeat(2,1fr);}}
+
+.bs-box{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:14px 16px;text-align:center;
+}
+.bs-num{font-size:28px;font-weight:700;letter-spacing:-1px;margin-bottom:4px;}
+.bs-lbl{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+
+.risk-bar-wrap{margin-top:18px;}
+.risk-bar-track{
+  height:12px;background:var(--border);border-radius:6px;overflow:hidden;
+  display:flex;gap:0;
+}
+.risk-segment{height:100%;transition:width .8s ease;position:relative;}
+.risk-segment:first-child{border-radius:6px 0 0 6px;}
+.risk-segment:last-child{border-radius:0 6px 6px 0;}
+.risk-bar-legend{
+  display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;
+  font-family:var(--mono);font-size:9px;color:var(--muted);
+}
+.rbl-dot{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:4px;}
+
+.batch-export-row{
+  display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;
+}
+
+/* ── MANUAL TRANSCRIPT INPUT ────────────────────────────────────── */
+.manual-section{
+  margin-top:24px;
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;
+}
+.manual-toggle{
+  width:100%;background:none;border:none;
+  padding:14px 20px;cursor:pointer;
+  display:flex;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+  text-align:left;transition:color .15s;
+}
+.manual-toggle:hover{color:var(--text);}
+.manual-toggle .arrow{
+  margin-left:auto;font-size:10px;
+  transition:transform .2s;
+}
+.manual-toggle.open .arrow{transform:rotate(180deg);}
+.manual-body{display:none;padding:0 20px 20px;}
+.manual-body.open{display:block;}
+.manual-textarea{
+  width:100%;min-height:90px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:8px;padding:12px 14px;
+  color:var(--text);font-family:var(--gurmukhi);font-size:14px;
+  line-height:1.8;outline:none;resize:vertical;
+  transition:border-color .18s;
+}
+.manual-textarea:focus{border-color:var(--accent);}
+.manual-textarea::placeholder{color:var(--dim);}
+.manual-classify-btn{
+  margin-top:10px;
+  background:var(--s3);border:1px solid var(--border2);
+  border-radius:8px;padding:9px 18px;
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+  cursor:pointer;transition:all .18s;
+}
+.manual-classify-btn:hover{border-color:var(--accent);color:var(--text);}
+
+/* ── SESSION HISTORY ─────────────────────────────────────────────── */
+<!-- 
+/*.history-section{
+  margin-top:36px;
+}
+.history-table-wrap{
+  overflow-x:auto;
+  border:1px solid var(--border);border-radius:12px;
+  margin-top:14px;
+}
+.history-table{
+  width:100%;border-collapse:collapse;
+  font-family:var(--mono);font-size:11px;
+}
+.history-table th{
+  background:var(--s2);padding:10px 14px;
+  text-align:left;font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);
+  border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+.history-table td{
+  padding:9px 14px;border-bottom:1px solid var(--border);
+  color:var(--text);vertical-align:middle;
+}
+.history-table tr:last-child td{border-bottom:none;}
+.history-table tr:hover td{background:var(--s2);}
+.ht-badge{
+  display:inline-block;padding:2px 8px;border-radius:4px;
+  font-size:9px;font-weight:700;letter-spacing:.5px; 
+}
+*/
+
+/* ── LEXICON PRE-SCREEN BANNER ──────────────────────────────────── */
+.prescreen-banner{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px;border-radius:8px;
+  margin-bottom:10px;
+  font-family:var(--mono);font-size:11px;
+  animation:slideIn .2s ease;
+}
+.prescreen-banner.hits{
+  background:rgba(255,69,96,.07);border:1px solid var(--danger-b);color:var(--danger);
+}
+.prescreen-banner.clear{
+  background:var(--safe-bg);border:1px solid var(--safe-b);color:var(--safe);
+}
+
+/* ── TOAST ───────────────────────────────────────────────────────── */
+.toast{
+  position:fixed;bottom:28px;right:28px;
+  background:var(--s2);border:1px solid var(--border2);
+  border-radius:10px;padding:12px 18px;
+  font-family:var(--mono);font-size:11px;color:var(--text);
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  z-index:999;
+  transform:translateY(20px);opacity:0;
+  transition:all .25s ease;pointer-events:none;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* ── COLLAPSIBLE CARD SECTIONS ──────────────────────────────────── */
+.collapse-toggle{
+  width:100%;background:none;border:none;
+  padding:6px 0;cursor:pointer;
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);
+  text-align:left;transition:color .15s;
+}
+.collapse-toggle:hover{color:var(--text);}
+.collapse-toggle .carr{font-size:9px;transition:transform .2s;margin-left:auto;}
+.collapse-toggle.open .carr{transform:rotate(180deg);}
+.collapsible{overflow:hidden;transition:max-height .3s ease;max-height:2000px;}
+.collapsible.closed{max-height:0;}
+
+/* tooltip badges */
+.info-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:14px;height:14px;border-radius:50%;
+  background:var(--s3);border:1px solid var(--border2);
+  font-size:8px;color:var(--muted);cursor:help;flex-shrink:0;
+  position:relative;
+}
+.info-badge:hover::after{
+  content:attr(data-tip);
+  position:absolute;bottom:calc(100%+6px);left:50%;transform:translateX(-50%);
+  background:#1a1c2e;border:1px solid var(--border2);
+  color:var(--text);font-family:var(--mono);font-size:9px;
+  padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:20;
+  width:max-content;max-width:220px;text-align:center;
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-name">RAKSHAK</div>
+    <div class="brand-sub">Punjabi Audio Intelligence Platform</div>
+  </div>
+  <div class="version-pill">STT + CONTENT SAFETY · LOCAL BACKEND</div>
+</header>
+
+<!-- UPLOAD -->
+<div class="upload-area">
+  <div class="sec-label">01 &mdash; Audio Input</div>
+  <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <div class="drop-icon">🎙️</div>
+    <div class="drop-title">Drop audio files here or click to browse</div>
+    <div class="drop-hint">mp3 · wav · m4a · ogg · flac · webm · aac · opus</div>
+    <input type="file" id="fileInput" accept="audio/*" multiple>
+  </div>
+  <div class="file-list" id="fileList"></div>
+</div>
+
+<!-- CONFIG -->
+<div class="config-block">
+  <div class="sec-label">02 &mdash; Model Configuration</div>
+  <!-- Backend status badge -->
+  <div id="backendStatus" style="display:flex;align-items:center;gap:8px;margin-bottom:16px;padding:10px 14px;background:var(--s2);border:1px solid var(--border);border-radius:8px;font-family:var(--mono);font-size:10px;">
+    <div id="statusDot" style="width:8px;height:8px;border-radius:50%;background:var(--dim);flex-shrink:0;"></div>
+    <span id="statusText" style="color:var(--muted);">Backend not connected — enter URL and click Check</span>
+    <button onclick="checkBackend()" style="margin-left:auto;background:var(--s3);border:1px solid var(--border2);color:var(--muted);padding:4px 10px;border-radius:5px;font-family:var(--mono);font-size:9px;cursor:pointer;letter-spacing:.5px;">CHECK</button>
+  </div>
+
+  <div class="cfg-grid">
+    <div class="cfg-item full-col">
+      <label>Backend URL</label>
+      <input class="cfg-input" type="text" id="backendUrl" value="http://localhost:8000" placeholder="http://localhost:8000">
+    </div>
+    <!-- <div class="cfg-item">
+      <label>STT Fine-tuned Model Dir</label>
+      <input class="cfg-input" type="text" id="sttModelId" value="./saved_model/stt" placeholder="./saved_model/stt" readonly style="opacity:.6;cursor:default;">
+    </div> -->
+    <div class="cfg-item">
+      <label>Safety Threshold % (above = flagged)</label>
+      <input class="cfg-input" type="number" id="threshold" value="30" readonly style="opacity: 0.6; cursor: not-allowed; background: var(--s3);">    </div>
+    <div class="cfg-item">
+      <label>Language Mode</label>
+      <select class="cfg-select" id="langMode">
+        <option value="pa">Punjabi · ਪੰਜਾਬੀ</option>
+        <!-- <option value="pa-hi">Punjabi + Hindi Mix</option>
+        <option value="pa-en">Punjabi + English Mix</option>
+        <option value="auto">Auto-detect</option> -->
+      </select>
+    </div>
+  </div>
+
+  <!-- Scoring weights display (from phase2 ScoringConfig) -->
+  <div style="margin-top:18px;">
+    <div class="sec-label" style="margin-bottom:10px;">Scoring Layer Weights <span class="info-badge" data-tip="From phase2.ipynb ScoringConfig: w_keyword=0.30, w_model=0.50, w_context=0.20">?</span></div>
+    <div class="weights-row">
+      <div class="weight-pill"><div class="weight-dot" style="background:#6d6aff;"></div>Lexicon Match · 30%</div>
+      <div class="weight-pill"><div class="weight-dot" style="background:#21d97a;"></div>Muril Model · 50%</div>
+      <div class="weight-pill"><div class="weight-dot" style="background:#f0a500;"></div>Context Signals · 20%</div>
+    </div>
+  </div>
+</div>
+
+<!-- MANUAL TRANSCRIPT OVERRIDE -->
+<div class="manual-section" style="margin-top:24px;">
+  <button class="manual-toggle" id="manualToggle" onclick="toggleManual()">
+    <span>&#9000;</span>
+    <span>Manual Transcript Input &mdash; classify text without audio</span>
+    <span class="arrow">&#9660;</span>
+  </button>
+  <div class="manual-body" id="manualBody">
+    <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:10px;">
+      Paste Punjabi text to Classify
+    </div>
+    <textarea class="manual-textarea" id="manualText" placeholder="Paste Punjabi text here..."></textarea>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+      <button class="manual-classify-btn" id="manualBtn" onclick="classifyManual()">&#128269; Classify Text</button>
+      <span id="manualPrescreenResult" style="font-family:var(--mono);font-size:10px;"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ANALYZE -->
+<button class="run-btn" id="runBtn" onclick="runAnalysis()" disabled>
+  Analyze Audio
+</button>
+<div class="prog-wrap" id="progWrap">
+  <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+  <div class="prog-msg" id="progMsg"></div>
+</div>
+
+<hr class="div">
+
+<!-- RESULTS -->
+<div class="results-area">
+  <div class="sec-label">03 &mdash; Analysis Results</div>
+  <div class="empty" id="emptyState">
+    <div class="empty-ico">📂</div>
+    No audio analyzed yet. Upload files and click Analyze.
+  </div>
+  <div id="batchDashboard"></div>
+  <div id="resultsContainer"></div>
+</div>
+
+<!-- <hr class="div"> -->
+
+<!-- TOAST -->
+<!-- <div class="toast" id="toast"></div> -->
+
+</div>
+
+<script>
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let files = [];
+
+// ─── DROP ZONE ───────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const runBtn = document.getElementById('runBtn');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  addFiles([...e.dataTransfer.files].filter(f => f.type.startsWith('audio/')));
+});
+fileInput.addEventListener('change', () => addFiles([...fileInput.files]));
+
+function addFiles(newFiles) {
+  newFiles.forEach(f => { if (!files.find(x => x.name===f.name && x.size===f.size)) files.push(f); });
+  renderFileList();
+  runBtn.disabled = files.length === 0;
+}
+function removeFile(i) { files.splice(i,1); renderFileList(); runBtn.disabled = files.length === 0; }
+function renderFileList() {
+  document.getElementById('fileList').innerHTML = files.map((f,i) => `
+    <div class="file-chip">
+      <span>🎵</span>
+      <span class="fname">${f.name}</span>
+      <span class="fsize">${(f.size/1024).toFixed(1)} KB · ${f.type||'audio'}</span>
+      <button class="rem" onclick="removeFile(${i})">×</button>
+    </div>`).join('');
+}
+
+// ─── PROGRESS ────────────────────────────────────────────────────────────────
+function setProgress(pct, msg) {
+  const w = document.getElementById('progWrap');
+  w.classList.add('on');
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progMsg').textContent = msg;
+}
+function clearProgress() {
+  document.getElementById('progWrap').classList.remove('on');
+  document.getElementById('progFill').style.width = '0%';
+}
+
+// ─── BACKEND HEALTH CHECK ───────────────────────────────────────────────────
+async function checkBackend() {
+  const url = (document.getElementById('backendUrl').value || 'http://localhost:8000').trim();
+  const dot  = document.getElementById('statusDot');
+  const txt  = document.getElementById('statusText');
+  dot.style.background = 'var(--warn)';
+  txt.style.color = 'var(--warn)';
+  txt.textContent = 'Checking…';
+  try {
+    const r = await fetch(url + '/health', { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const h = await r.json();
+    dot.style.background = 'var(--safe)';
+    txt.style.color = 'var(--safe)';
+    txt.textContent = `Connected ✓ | STT: ${h.stt_model} | Classifier: ${h.intent_model} | RapidFuzz: ${h.rapidfuzz}`;
+  } catch(e) {
+    dot.style.background = 'var(--danger)';
+    txt.style.color = 'var(--danger)';
+    txt.textContent = `Cannot reach ${url} — is server.py running? (${e.message})`;
+  }
+}
+
+// ─── MAIN ────────────────────────────────────────────────────────────────────
+async function runAnalysis() {
+  const backendUrl = (document.getElementById('backendUrl').value || 'http://localhost:8000').trim();
+  const threshold  = parseInt(document.getElementById('threshold').value) || 30;
+  const langMode   = document.getElementById('langMode').value;
+
+  if (!files.length) { alert('Please add at least one audio file.'); return; }
+
+  runBtn.disabled = true;
+  runBtn.innerHTML = '<div class="spinner"></div> Analyzing…';
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('resultsContainer').innerHTML = '';
+  batchResultsAccum = [];
+  document.getElementById('batchDashboard').innerHTML = '';
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const base = Math.round((i / files.length) * 100);
+
+    setProgress(base + 5, `[${i+1}/${files.length}] Sending to pipeline: ${file.name}…`);
+
+    try {
+      // ── FULL PIPELINE (STT + Classify in one call) ──────────────────────
+      let transcript = '', wordTs = [], cls = null;
+
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('language', langMode.split('-')[0]);
+        fd.append('threshold', threshold);
+
+        setProgress(base + 20, `[${i+1}/${files.length}] STT transcribing: ${file.name}…`);
+        const res = await fetch(backendUrl + '/pipeline', { method: 'POST', body: fd });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: 'HTTP ' + res.status }));
+          throw new Error(err.detail || 'Pipeline error ' + res.status);
+        }
+        const data = await res.json();
+        transcript = data.transcript || '';
+        wordTs     = data.word_timestamps || [];
+        cls        = backendClsToFrontend(data.classification, wordTs);
+
+        setProgress(base + 85, `[${i+1}/${files.length}] Rendering results…`);
+      } catch (pipeErr) {
+        // Fallback: try /transcribe + /classify separately
+        console.warn('Pipeline endpoint failed, trying separate calls:', pipeErr.message);
+
+        try {
+          setProgress(base + 15, `[${i+1}/${files.length}] STT (fallback): ${file.name}…`);
+          const fd1 = new FormData();
+          fd1.append('file', file);
+          fd1.append('language', langMode.split('-')[0]);
+          const r1 = await fetch(backendUrl + '/transcribe', { method:'POST', body:fd1 });
+          if (!r1.ok) throw new Error('STT HTTP ' + r1.status);
+          const d1 = await r1.json();
+          transcript = d1.transcript || '';
+          wordTs     = d1.word_timestamps || [];
+
+          setProgress(base + 55, `[${i+1}/${files.length}] Classifying: ${file.name}…`);
+          const r2 = await fetch(backendUrl + '/classify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: transcript })
+          });
+          if (!r2.ok) throw new Error('Classify HTTP ' + r2.status);
+          const d2 = await r2.json();
+          cls = backendClsToFrontend(d2, wordTs);
+
+        } catch (fallbackErr) {
+          // Final fallback: demo mode
+          console.warn('Backend unreachable — demo mode:', fallbackErr.message);
+          showToast('Backend offline — showing demo results', 'warn');
+          transcript = getDemoTranscript(file.name);
+          wordTs = getDemoTimestamps();
+          cls = localClassify(transcript, wordTs, threshold);
+        }
+      }
+
+      renderResult(file, transcript, wordTs, cls, threshold);
+
+    } catch(err) {
+      renderError(file, err.message);
+    }
+  }
+
+  setProgress(100, `Analysis complete — ${files.length} file(s) processed.`);
+  runBtn.disabled = false;
+  runBtn.innerHTML = 'Analyze Audio';
+  setTimeout(clearProgress, 3000);
+}
+
+// ─── ADAPTER: Convert Python backend response → frontend format ──────────────
+function backendClsToFrontend(cls, wordTs) {
+  if (!cls) return localClassify('', wordTs, 30);
+
+  const pct   = cls.sus_percentage || 0;
+  const level = (cls.risk_level || 'LOW').toUpperCase();
+  const sev   = pct >= 75 ? 'critical' : pct >= 60 ? 'high' : pct >= 30 ? 'moderate' : 'low';
+
+  // Normalize flagged_words format
+  const flaggedWords = (cls.flagged_words || []).map(fw => ({
+    word:     fw.word || fw.matched_term || '',
+    category: fw.category || 'unknown',
+    reason:   fw.is_fuzzy ? `fuzzy match → ${fw.matched_term}` : `lexicon match`,
+    severity: fw.severity || 0.5,
+  }));
+
+  // Attach flagged_timestamps from server if present, else derive from wordTs
+  const flaggedTs = cls.flagged_timestamps && cls.flagged_timestamps.length
+    ? cls.flagged_timestamps
+    : deriveTimestamps(wordTs, flaggedWords);
+
+  // Layer scores from server's scores object
+  const scores = cls.scores || {};
+  const layers = {
+    lexicon:     Math.round((scores.keyword || 0) * 100),
+    model_intent:Math.round((scores.model   || 0) * 100),
+    context:     Math.round((scores.context || 0) * 100),
+  };
+
+  // Context signals from server
+  const ctx = cls.context_details || {};
+  const ctxSignals = {
+    intensity_detected: (ctx.intensity || 0) > 0.2,
+    code_switching:     ctx.code_switching_info?.is_code_switched || false,
+    repetition:         (ctx.repetition_score || 0) > 0.3,
+    aggression_level:   pct >= 75 ? 'high' : pct >= 50 ? 'medium' : pct >= 30 ? 'low' : 'none',
+  };
+
+  // Build detected_categories array
+  const cats = Object.keys(cls.categories || {}).filter(c => (cls.categories[c] || 0) > 0.05);
+
+  return {
+    is_safe:            cls.is_safe,
+    sus_percentage:     pct,
+    severity:           sev,
+    risk_level:         level,
+    layer_scores:       layers,
+    dominant_category:  cls.dominant_category || 'none',
+    detected_categories: cats.length ? cats : (cls.dominant_category && cls.dominant_category !== 'none' ? [cls.dominant_category] : []),
+    flagged_words:      flaggedWords,
+    flagged_timestamps: flaggedTs,
+    context_signals:    ctxSignals,
+    summary:            cls.summary || '',
+    safety_notes:       cls.summary || '',
+    _raw:               cls,
+  };
+}
+
+// ─── DERIVE TIMESTAMPS ────────────────────────────────────────────────────────
+function deriveTimestamps(wordTs, flaggedWords) {
+  if (!wordTs.length || !flaggedWords.length) return [];
+  const flaggedTerms = new Set(flaggedWords.map(fw => fw.word.toLowerCase()));
+  return wordTs
+    .filter(wt => flaggedTerms.has((wt.word || '').toLowerCase().trim()))
+    .map(wt => ({
+      word:    wt.word,
+      start:   wt.start,
+      end:     wt.end,
+      context: '',
+      category: flaggedWords.find(fw => fw.word.toLowerCase() === wt.word.toLowerCase().trim())?.category || '',
+    }));
+}
+
+// ─── LOCAL FALLBACK CLASSIFIER (pure JS — same lexicons as phase2.ipynb) ──────
+const SLANG_MAP_JS = {
+  'ਠੋਕਣਾ':'ਮਾਰਨਾ','ਸਾਫ਼ ਕਰਨਾ':'ਮਾਰਨਾ','ਸੁਆ ਦੇਣਾ':'ਮਾਰਨਾ','ਖਤਮ ਕਰਨਾ':'ਹੱਤਿਆ','ਮਾਰਨਾਂ':'ਮਾਰਨਾ',
+  'ਚਿੱਟਾ':'ਹੈਰੋਇਨ','ਮਾਲ':'ਨਸ਼ਾ','ਸਮਾਨ':'ਨਸ਼ਾ','ਪੱਤੀ':'ਡਰੱਗ','ਗਾਂਜਾ':'ਭੰਗ',
+  'ਤਮੰਚਾ':'ਪਿਸਤੌਲ','ਟੱਕਾ':'ਗੋਲੀ','ਕੱਟਾ':'ਪਿਸਤੌਲ',
+  'murder':'ਹੱਤਿਆ','kill':'ਮਾਰਨਾ','gun':'ਬੰਦੂਕ','drugs':'ਨਸ਼ਾ',
+  'bomb':'ਬੰਬ','attack':'ਹਮਲਾ','knife':'ਚਾਕੂ','kidnap':'ਅਗਵਾ','ransom':'ਫਿਰੌਤੀ','terror':'ਅੱਤਵਾਦ',
+};
+
+const LEXICONS_JS = {
+  violence: [['ਹੱਤਿਆ',1.0],['ਕਤਲ',1.0],['ਮਾਰਨਾ',0.8],['ਧਮਕੀ',0.7],['ਹਮਲਾ',0.85],['ਅਗਵਾ',0.9],['ਫਿਰੌਤੀ',0.9],['ਗੋਲੀ ਮਾਰਨਾ',1.0],['ਕੁੱਟਣਾ',0.6],['ਬਲਾਤਕਾਰ',1.0],['murder',1.0],['kill',0.9],['attack',0.8],['shoot',1.0],['stab',0.9],['kidnap',0.9],['ransom',0.9]],
+  weapons:  [['ਬੰਦੂਕ',0.9],['ਪਿਸਤੌਲ',0.9],['ਚਾਕੂ',0.75],['ਬੰਬ',1.0],['ਵਿਸਫੋਟਕ',1.0],['ਹਥਿਆਰ',0.85],['AK47',1.0],['gun',0.9],['knife',0.75],['bomb',1.0],['explosive',1.0],['grenade',1.0],['ਕੱਟਾ',0.85],['ਤਮੰਚਾ',0.9]],
+  drugs:    [['ਹੈਰੋਇਨ',1.0],['ਅਫੀਮ',0.95],['ਭੰਗ',0.7],['ਨਸ਼ਾ',0.7],['ਡਰੱਗ',0.9],['ਸਮਗਲ',0.95],['ਤਸਕਰੀ',0.95],['ਚਿੱਟਾ',0.95],['ਪੱਤੀ',0.7],['heroin',1.0],['cocaine',1.0],['drug',0.85],['trafficking',0.95]],
+  theft:    [['ਚੋਰੀ',0.75],['ਡਾਕਾ',0.9],['ਲੁੱਟਣਾ',0.85],['ਖੋਹਣਾ',0.8],['ਠੱਗੀ',0.75],['robbery',0.9],['theft',0.75],['loot',0.85]],
+  terrorism:[['ਅੱਤਵਾਦ',1.0],['ਅੱਤਵਾਦੀ',1.0],['ਜਿਹਾਦ',0.95],['ਬਗ਼ਾਵਤ',0.9],['terrorism',1.0],['terrorist',1.0],['blast',0.9],['IED',1.0]],
+  cybercrime:[['ਹੈਕਿੰਗ',0.85],['ਫਿਸ਼ਿੰਗ',0.8],['hacking',0.85],['phishing',0.8],['ransomware',1.0]],
+};
+
+function localClassify(text, wordTs, threshold) {
+  let normalized = text.toLowerCase();
+  for (const [s, c] of Object.entries(SLANG_MAP_JS)) normalized = normalized.split(s).join(c);
+
+  const flaggedWords = []; const catScores = {};
+  for (const [cat, terms] of Object.entries(LEXICONS_JS)) {
+    for (const [term, sev] of terms) {
+      if (normalized.includes(term.toLowerCase())) {
+        flaggedWords.push({ word: term, category: cat, reason: 'lexicon match', severity: sev });
+        catScores[cat] = Math.max(catScores[cat] || 0, sev);
+      }
+    }
+  }
+
+  const topSev = flaggedWords.length ? Math.max(...flaggedWords.map(f => f.severity)) : 0;
+  const kwScore = Math.min(1, topSev * (1 + 0.1 * Math.max(0, flaggedWords.length - 1)));
+  const finalScore = kwScore * 0.80; // lexicon-only (no model)
+  const pct = Math.round(finalScore * 100);
+  const isSafe = pct < threshold;
+  const domCat = Object.entries(catScores).sort((a,b) => b[1]-a[1])[0]?.[0] || 'none';
+
+  return {
+    is_safe: isSafe, sus_percentage: pct,
+    severity: pct >= 75 ? 'critical' : pct >= 60 ? 'high' : pct >= 30 ? 'moderate' : pct > 0 ? 'low' : 'none',
+    layer_scores: { lexicon: Math.round(kwScore*100), model_intent: 0, context: 0 },
+    dominant_category: domCat,
+    detected_categories: Object.keys(catScores),
+    flagged_words: flaggedWords,
+    flagged_timestamps: deriveTimestamps(wordTs, flaggedWords),
+    context_signals: { intensity_detected: false, code_switching: false, repetition: false, aggression_level: 'none' },
+    summary: isSafe ? 'No suspicious content detected (local scan).' : `Suspicious content — ${flaggedWords.length} flagged term(s) [local scan, backend offline].`,
+    safety_notes: 'Note: This result is from the local JS classifier only (backend offline). Model Intent score is 0 — connect server.py for full 3-layer scoring.',
+  };
+}
+
+// ─── RENDER RESULT ────────────────────────────────────────────────────────────
+function renderResult(file, transcript, wordTs, cls, threshold) {
+  const container = document.getElementById('resultsContainer');
+  const pct = cls.sus_percentage || 0;
+  const isSafe = cls.is_safe && pct < threshold;
+  const sev = cls.severity || 'none';
+
+  let vClass, vLabel;
+  if (isSafe) { vClass='safe'; vLabel='✓ SAFE'; }
+  else if (pct > 75 || sev==='critical') { vClass='critical'; vLabel='⛔ CRITICAL'; }
+  else if (pct > 45 || sev==='high') { vClass='unsafe'; vLabel='⚠ UNSAFE'; }
+  else { vClass='moderate'; vLabel='~ MODERATE'; }
+
+  const meterColor = pct < 30 ? 'var(--safe)' : pct < 60 ? 'var(--warn)' : pct < 80 ? 'var(--danger)' : 'var(--critical)';
+
+  // Highlight flagged words in transcript
+  let highlighted = transcript || '';
+  if (cls.flagged_words?.length && highlighted) {
+    cls.flagged_words.forEach(fw => {
+      if (!fw.word) return;
+      const esc = fw.word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      const re = new RegExp(`(${esc})`, 'gi');
+      highlighted = highlighted.replace(re,
+        `<span class="fword" data-tip="${fw.category}: ${fw.reason}">$1</span>`);
+    });
+  }
+
+  // Layer scores
+  const ls = cls.layer_scores || { lexicon:0, model_intent:0, context:0 };
+  const layers = [
+    { name:'Lexicon', key:'lexicon', w:'30%', color:'#6d6aff', desc:'Keyword & slang matching' },
+    { name:'Intent',  key:'model_intent', w:'50%', color:'#21d97a', desc:'Semantic intent (MuRIL)' },
+    { name:'Context', key:'context', w:'20%', color:'#f0a500', desc:'Intensity, repetition, code-switch' },
+  ];
+
+  const layerHTML = layers.map(l => `
+    <div class="layer-box">
+      <div class="lbl-top">
+        <span class="lbl-name">${l.name} · ${l.w}</span>
+        <span class="lbl-pct" style="color:${l.color}">${ls[l.key]||0}%</span>
+      </div>
+      <div class="lbl-track"><div class="lbl-fill" style="width:${ls[l.key]||0}%;background:${l.color};"></div></div>
+      <div class="lbl-desc">${l.desc}</div>
+    </div>`).join('');
+
+  // Category pills
+  const catColors = {
+    violence:'#ff4560', weapons:'#ff6b35', drugs:'#c84b9e',
+    theft:'#f0a500', terrorism:'#ff1744', threat:'#ff4560',
+    cybercrime:'#6d6aff', mixed:'#9b98ff', none:'#3a3d55'
+  };
+  const catPills = (cls.detected_categories||[]).map(c => {
+    const col = catColors[c]||'#6d6aff';
+    return `<div class="cat-pill" style="border-color:${col}22;color:${col};background:${col}10;">${c}</div>`;
+  }).join('');
+
+  // Flagged word chips
+  const chipHTML = (cls.flagged_words||[]).map(fw => `
+    <div class="flag-chip" title="${fw.reason||''}">
+      <span>⚑</span>
+      <span style="font-family:var(--gurmukhi)">${fw.word}</span>
+      <span class="flag-cat">${fw.category||''}</span>
+      ${fw.severity!=null?`<span style="opacity:.5;font-size:9px">${Math.round(fw.severity*100)}%</span>`:''}
+    </div>`).join('');
+
+  // Timestamp rows
+  const tsHTML = (cls.flagged_timestamps||[]).map(ts => `
+    <div class="ts-row">
+      <span class="ts-time">${fmt(ts.start)} → ${fmt(ts.end)}</span>
+      <span class="ts-w">${ts.word||''}</span>
+      <span class="ts-ctx">${ts.context||''}</span>
+    </div>`).join('');
+
+  // Context signals
+  const cs = cls.context_signals || {};
+  const sigBadges = [
+    cs.intensity_detected ? '<span style="color:var(--warn);font-size:9px;font-family:var(--mono)">⚡ Intensity</span>' : '',
+    cs.code_switching ? '<span style="color:var(--accent);font-size:9px;font-family:var(--mono)">🔀 Code-Switch</span>' : '',
+    cs.repetition ? '<span style="color:var(--muted);font-size:9px;font-family:var(--mono)">🔁 Repetition</span>' : '',
+    cs.aggression_level && cs.aggression_level!=='none' ? `<span style="color:var(--danger);font-size:9px;font-family:var(--mono)">👊 Aggression: ${cs.aggression_level}</span>` : '',
+  ].filter(Boolean).join('&nbsp;&nbsp;');
+
+  // Build audio src for player
+  const audioUrl = URL.createObjectURL(file);
+
+  const card = document.createElement('div');
+  card.className = 'rcard';
+  card.dataset.result = JSON.stringify({ file:file.name, transcript, cls });
+
+  card.innerHTML = `
+    <div class="rc-head">
+      <div class="rc-ico" style="background:${isSafe?'var(--safe-bg)':'var(--danger-bg)'}">
+        ${isSafe?'🟢':'🔴'}
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div class="rc-name">${file.name}</div>
+        <div class="rc-meta">${(file.size/1024).toFixed(1)} KB · ${file.type||'audio'} · ${file.lastModified?new Date(file.lastModified).toLocaleDateString():''}</div>
+      </div>
+      <div class="vbadge ${vClass}"><div class="vdot"></div>${vLabel}</div>
+    </div>
+
+    <!-- audio player -->
+    <div class="audio-bar">
+      <audio controls src="${audioUrl}"></audio>
+    </div>
+
+    <!-- transcript -->
+    <div class="tc-block">
+      <div class="block-ttl">Transcript (Punjabi)</div>
+      <div class="transcript-box">
+        ${highlighted || '<span style="color:var(--muted);font-family:var(--mono);font-size:12px">No transcript returned (demo mode or STT offline).</span>'}
+      </div>
+      ${cls.summary ? `<div class="summary-note">📝 ${cls.summary}</div>` : ''}
+    </div>
+
+    <!-- analysis -->
+    <div class="an-block">
+      <div class="block-ttl">Safety Analysis</div>
+
+      <!-- stats row -->
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="sbl">Severity</div>
+          <div class="sbv" style="color:${meterColor};text-transform:capitalize;">${sev}</div>
+        </div>
+        <div class="stat-box">
+          <div class="sbl">Flagged Terms</div>
+          <div class="sbv" style="color:${(cls.flagged_words||[]).length>0?'var(--danger)':'var(--safe)'}">
+            ${(cls.flagged_words||[]).length}
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="sbl">Primary Category</div>
+          <div class="sbv" style="color:${catColors[cls.dominant_category||'none']||'var(--muted)'};font-size:14px;text-transform:capitalize;">${cls.dominant_category||'—'}</div>
+        </div>
+      </div>
+
+      <!-- sus meter -->
+      <div class="sus-block">
+        <div class="sus-top">
+          <div class="sus-pct" style="color:${meterColor}">${pct}%</div>
+          <div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:4px">SUSPICION SCORE</div>
+            <div class="sus-note">${cls.safety_notes||''}</div>
+          </div>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="mf_${file.name.replace(/\W/g,'_')}" style="width:0%;background:${meterColor};"></div>
+        </div>
+        <div class="meter-ticks">
+          <span>0% — CLEAN</span><span>50% — SUSPICIOUS</span><span>100% — CRITICAL</span>
+        </div>
+      </div>
+
+      <!-- layer breakdown -->
+      <div style="margin-top:16px;">
+        <div class="block-ttl">Scoring Breakdown <span class="info-badge" data-tip="3-layer engine from phase2.ipynb: Lexicon(30%) + Model Intent(50%) + Context(20%)">?</span></div>
+        <div class="layer-scores">${layerHTML}</div>
+      </div>
+
+      <!-- context signals -->
+      ${sigBadges ? `<div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">${sigBadges}</div>` : ''}
+
+      <!-- category pills -->
+      ${catPills ? `
+        <div style="margin-top:14px;">
+          <div class="block-ttl">Detected Categories</div>
+          <div class="cat-grid">${catPills}</div>
+        </div>` : ''}
+
+      <!-- flagged words -->
+      ${chipHTML ? `
+        <div class="flags-section">
+          <div class="block-ttl">Flagged Terms</div>
+          <div class="flags-wrap">${chipHTML}</div>
+        </div>` : ''}
+    </div>
+
+    <!-- timestamps -->
+    ${tsHTML ? `
+      <div class="ts-block">
+        <div class="block-ttl">⏱ Timestamps of Flagged Content</div>
+        ${tsHTML}
+      </div>` : ''}
+
+    <!-- export row -->
+    <div class="export-row">
+      <button class="exp-btn" onclick="exportJSON(this)" data-name="${file.name}">⬇ JSON Report</button>
+      <button class="exp-btn" onclick="exportTXT(this)" data-name="${file.name}">⬇ Text Report</button>
+      <button class="exp-btn" onclick="copyTranscript(this)" data-name="${file.name}">📋 Copy Transcript</button>
+    </div>
+  `;
+
+  container.appendChild(card);
+
+  // Animate meter
+  setTimeout(() => {
+    const mf = card.querySelector('.meter-fill');
+    if (mf) mf.style.width = pct + '%';
+    // Animate layer fills
+    card.querySelectorAll('.lbl-fill').forEach(el => {
+      const w = el.style.width;
+      el.style.width = '0%';
+      setTimeout(() => { el.style.transition='width 1s ease'; el.style.width = w; }, 100);
+    });
+  }, 80);
+}
+
+// ─── EXPORT HELPERS ──────────────────────────────────────────────────────────
+function getCardData(btn) {
+  const card = btn.closest('.rcard');
+  try { return JSON.parse(card.dataset.result); } catch { return null; }
+}
+
+function exportJSON(btn) {
+  const d = getCardData(btn); if (!d) return;
+  const blob = new Blob([JSON.stringify(d, null, 2)], {type:'application/json'});
+  dlBlob(blob, d.file.replace(/\.\w+$/,'') + '_report.json');
+}
+
+function exportTXT(btn) {
+  const d = getCardData(btn); if (!d) return;
+  const cls = d.cls;
+  const lines = [
+    `Rakshak — Punjabi Audio Intelligence Report`,
+    `File: ${d.file}`,
+    `Generated: ${new Date().toLocaleString()}`,
+    ``,
+    `VERDICT: ${cls.is_safe ? 'SAFE' : cls.severity?.toUpperCase()||'UNSAFE'}`,
+    `Suspicion Score: ${cls.sus_percentage}%`,
+    `Severity: ${cls.severity}`,
+    `Primary Category: ${cls.dominant_category||'none'}`,
+    `Detected Categories: ${(cls.detected_categories||[]).join(', ')||'—'}`,
+    ``,
+    `TRANSCRIPTION:`,
+    d.transcript || '(none)',
+    ``,
+    `SUMMARY: ${cls.summary||'—'}`,
+    `NOTES: ${cls.safety_notes||'—'}`,
+    ``,
+    `SCORING BREAKDOWN:`,
+    `  Lexicon Match (30%): ${cls.layer_scores?.lexicon||0}%`,
+    `  Model Intent (50%): ${cls.layer_scores?.model_intent||0}%`,
+    `  Context Signals (20%): ${cls.layer_scores?.context||0}%`,
+    ``,
+    `FLAGGED TERMS:`,
+    ...(cls.flagged_words||[]).map(fw => `  ${fw.word} — ${fw.category}: ${fw.reason} (severity: ${fw.severity||'?'})`),
+    ``,
+    `FLAGGED TIMESTAMPS:`,
+    ...(cls.flagged_timestamps||[]).map(ts => `  ${fmt(ts.start)} → ${fmt(ts.end)} — "${ts.word}" — ${ts.context||''}`),
+  ];
+  const blob = new Blob([lines.join('\n')], {type:'text/plain'});
+  dlBlob(blob, d.file.replace(/\.\w+$/,'') + '_report.txt');
+}
+
+function copyTranscript(btn) {
+  const d = getCardData(btn); if (!d) return;
+  navigator.clipboard?.writeText(d.transcript||'').then(() => {
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.textContent = '📋 Copy Transcript'; }, 2000);
+  });
+}
+
+function dlBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+// ─── ERROR CARD ───────────────────────────────────────────────────────────────
+function renderError(file, msg) {
+  const c = document.getElementById('resultsContainer');
+  const d = document.createElement('div');
+  d.className = 'err-card';
+  d.innerHTML = `<span class="err-ico">⚠️</span><div><div style="color:var(--text);font-size:12px;margin-bottom:2px;">${file.name}</div><div class="err-msg">${msg}</div></div>`;
+  c.appendChild(d);
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function fmt(s) {
+  if (s==null||isNaN(s)) return '—';
+  const m = Math.floor(s/60);
+  const sec = (s%60).toFixed(1).padStart(4,'0');
+  return `${m}:${sec}`;
+}
+
+// ─── DEMO MODE ────────────────────────────────────────────────────────────────
+function getDemoTranscript(name) {
+  const demos = [
+    'ਸਤ ਸ੍ਰੀ ਅਕਾਲ। ਅੱਜ ਮੈਂ ਤੁਹਾਡੇ ਨਾਲ ਕੁਝ ਜ਼ਰੂਰੀ ਗੱਲਾਂ ਕਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ ਖੇਤੀ ਬਾਰੇ।',
+    'ਯਾਰ ਉਹ ਮਾਲ ਕਿੱਥੇ ਆ? ਕੱਲ੍ਹ ਤੱਕ ਦੇ ਦੇ ਨਹੀਂ ਤਾਂ ਬੰਦੇ ਭੇਜ ਦੇਵਾਂਗੇ। ਉਹ ਚਿੱਟਾ ਦਾ ਸਾਮਾਨ ਰੱਖ।',
+    'ਅੱਜ ਮੌਸਮ ਬਹੁਤ ਵਧੀਆ ਆ, ਅਸੀਂ ਖੇਤ ਜਾਵਾਂਗੇ ਅਤੇ ਫ਼ਸਲ ਵੇਖਾਂਗੇ।',
+    'ਉਸ ਬੰਦੇ ਨੂੰ ਖਤਮ ਕਰ ਦੇਣਾ ਜ਼ਰੂਰੀ ਹੈ, ਉਹ ਬੰਦੂਕ ਲੈ ਕੇ ਆਵੇਗਾ।',
+  ];
+  return demos[Math.abs(name.charCodeAt(0) - 65) % demos.length];
+}
+
+function getDemoTimestamps() {
+  return [
+    {word:'ਮਾਲ', start:2.1, end:2.6},
+    {word:'ਬੰਦੇ', start:7.4, end:7.9},
+    {word:'ਚਿੱਟਾ', start:12.0, end:12.6},
+  ];
+}
+
+// ─── MANUAL TRANSCRIPT TOGGLE ─────────────────────────────────────────────────
+function toggleManual() {
+  const body = document.getElementById('manualBody');
+  const btn  = document.getElementById('manualToggle');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  btn.classList.toggle('open', !isOpen);
+}
+
+// ─── MANUAL CLASSIFY ─────────────────────────────────────────────────────────
+async function classifyManual() {
+  const text   = document.getElementById('manualText').value.trim();
+  if (!text) { showToast('Paste some text first', 'warn'); return; }
+
+  const btn = document.getElementById('manualBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Classifying…';
+
+  const resultSpan = document.getElementById('manualPrescreenResult');
+  document.getElementById('emptyState').style.display = 'none';
+
+  const backendUrl = (document.getElementById('backendUrl').value || 'http://localhost:8000').trim();
+  const threshold  = parseInt(document.getElementById('threshold').value) || 30;
+
+  try {
+    let cls;
+    try {
+      const r = await fetch(backendUrl + '/classify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const raw = await r.json();
+      cls = backendClsToFrontend(raw, []);
+      resultSpan.innerHTML = `<span style="color:var(--safe);">✓ Backend classification complete</span>`;
+    } catch(e) {
+      resultSpan.innerHTML = `<span style="color:var(--warn);">⚡ Backend offline — local scan only</span>`;
+      cls = localClassify(text, [], threshold);
+    }
+
+    const fakeFile = { name:'Manual Input', size: text.length, type:'text/plain' };
+    renderResult(fakeFile, text, [], cls, threshold);
+  } catch(e) {
+    showToast('Error: ' + e.message, 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 Classify Text';
+  }
+}
+
+// ─── WAVEFORM VISUALIZER ─────────────────────────────────────────────────────
+async function drawWaveform(file, canvas, flaggedTimes) {
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const arrayBuf = await file.arrayBuffer();
+    const audioBuf = await audioCtx.decodeAudioData(arrayBuf);
+    const data = audioBuf.getChannelData(0);
+    const duration = audioBuf.duration;
+
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.offsetWidth;
+    const h = canvas.offsetHeight;
+    canvas.width  = w * dpr;
+    canvas.height = h * dpr;
+
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    // Background
+    ctx.fillStyle = 'rgba(0,0,0,0)';
+    ctx.clearRect(0, 0, w, h);
+
+    const step  = Math.ceil(data.length / w);
+    const amp   = h / 2;
+
+    // Draw flagged regions first (behind waveform)
+    if (flaggedTimes && flaggedTimes.length) {
+      ctx.fillStyle = 'rgba(255,69,96,0.12)';
+      flaggedTimes.forEach(ts => {
+        if (ts.start == null || ts.end == null) return;
+        const x1 = (ts.start / duration) * w;
+        const x2 = (ts.end   / duration) * w;
+        ctx.fillRect(x1, 0, Math.max(x2 - x1, 3), h);
+      });
+    }
+
+    // Draw waveform bars
+    for (let i = 0; i < w; i++) {
+      let min = 1, max = -1;
+      for (let j = 0; j < step; j++) {
+        const d = data[(i * step) + j] || 0;
+        if (d < min) min = d;
+        if (d > max) max = d;
+      }
+      // Colour: flagged region = danger, else accent
+      let isFlag = false;
+      if (flaggedTimes) {
+        const tPos = (i / w) * duration;
+        isFlag = flaggedTimes.some(ts => tPos >= ts.start && tPos <= ts.end);
+      }
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      if (isFlag) {
+        grad.addColorStop(0, 'rgba(255,69,96,0.9)');
+        grad.addColorStop(1, 'rgba(255,69,96,0.4)');
+      } else {
+        grad.addColorStop(0, 'rgba(109,106,255,0.7)');
+        grad.addColorStop(0.5,'rgba(155,152,255,0.9)');
+        grad.addColorStop(1, 'rgba(109,106,255,0.5)');
+      }
+      ctx.fillStyle = grad;
+      const y = (1 + min) * amp;
+      const barH = Math.max(1, (max - min) * amp);
+      ctx.fillRect(i, y, 1, barH);
+    }
+
+    // Playhead line
+    const audio = canvas.closest('.rcard')?.querySelector('audio');
+    if (audio) {
+      audio.addEventListener('timeupdate', () => {
+        // Re-draw overlay for playhead (light pass)
+        ctx.clearRect(0, 0, 3, h); // cheap: just draw line
+        const px = (audio.currentTime / duration) * w;
+        // Draw playhead
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.fillRect(px, 0, 2, h);
+      });
+    }
+
+    audioCtx.close();
+  } catch(e) {
+    console.warn('Waveform draw failed:', e.message);
+  }
+}
+
+// ─── BATCH SUMMARY DASHBOARD ─────────────────────────────────────────────────
+function renderBatchDashboard(results) {
+  const container = document.getElementById('batchDashboard');
+  if (!results || results.length < 2) { container.innerHTML = ''; return; }
+
+  const total  = results.length;
+  const safe   = results.filter(r => r.isSafe).length;
+  const low    = results.filter(r => !r.isSafe && r.pct < 45).length;
+  const high   = results.filter(r => !r.isSafe && r.pct >= 45 && r.pct < 75).length;
+  const crit   = results.filter(r => r.pct >= 75).length;
+  const avgPct = Math.round(results.reduce((a,r) => a+r.pct, 0) / total);
+
+  const safeW   = Math.round((safe  / total)*100);
+  const lowW    = Math.round((low   / total)*100);
+  const highW   = Math.round((high  / total)*100);
+  const critW   = Math.round((crit  / total)*100);
+
+  const totalFlags = results.reduce((a,r) => a + (r.flaggedCount||0), 0);
+
+  container.innerHTML = `
+    <div class="batch-dashboard">
+      <div class="sec-label">Batch Summary &mdash; ${total} files analyzed</div>
+      <div class="batch-stats">
+        <div class="bs-box">
+          <div class="bs-num" style="color:var(--text)">${total}</div>
+          <div class="bs-lbl">Total Files</div>
+        </div>
+        <div class="bs-box">
+          <div class="bs-num" style="color:var(--safe)">${safe}</div>
+          <div class="bs-lbl">Safe</div>
+        </div>
+        <div class="bs-box">
+          <div class="bs-num" style="color:var(--warn)">${low + high}</div>
+          <div class="bs-lbl">Flagged</div>
+        </div>
+        <div class="bs-box">
+          <div class="bs-num" style="color:var(--danger)">${crit}</div>
+          <div class="bs-lbl">Critical</div>
+        </div>
+        <div class="bs-box">
+          <div class="bs-num" style="color:${avgPct<30?'var(--safe)':avgPct<65?'var(--warn)':'var(--danger)'}">${avgPct}%</div>
+          <div class="bs-lbl">Avg Sus%</div>
+        </div>
+      </div>
+
+      <div class="risk-bar-wrap" style="margin-top:16px;">
+        <div style="font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;">RISK DISTRIBUTION</div>
+        <div class="risk-bar-track">
+          <div class="risk-segment" style="width:${safeW}%;background:var(--safe);"></div>
+          <div class="risk-segment" style="width:${lowW}%;background:var(--warn);"></div>
+          <div class="risk-segment" style="width:${highW}%;background:var(--danger);"></div>
+          <div class="risk-segment" style="width:${critW}%;background:var(--critical);"></div>
+        </div>
+        <div class="risk-bar-legend">
+          <span><span class="rbl-dot" style="background:var(--safe)"></span>Safe (${safe})</span>
+          <span><span class="rbl-dot" style="background:var(--warn)"></span>Low-risk (${low})</span>
+          <span><span class="rbl-dot" style="background:var(--danger)"></span>High-risk (${high})</span>
+          <span><span class="rbl-dot" style="background:var(--critical)"></span>Critical (${crit})</span>
+        </div>
+      </div>
+
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:12px;">
+        Total flagged terms across batch: <strong style="color:var(--text)">${totalFlags}</strong>
+      </div>
+
+      <div class="batch-export-row">
+        <button class="exp-btn" onclick="exportBatchCSV()">&#8595; Batch CSV Report</button>
+        <button class="exp-btn" onclick="exportBatchJSON()">&#8595; Batch JSON Report</button>
+      </div>
+    </div>`;
+}
+
+// batch results accumulator
+let batchResultsAccum = [];
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  const col = type==='safe'?'var(--safe)':type==='warn'?'var(--warn)':'var(--danger)';
+  t.style.borderColor = col;
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ─── PATCH runAnalysis to update batch dashboard + history ───────────────────
+// We wrap the original renderResult to also accumulate batch data
+const _origRenderResult = renderResult;
+window.renderResult = function(file, transcript, wordTs, cls, threshold) {
+  _origRenderResult(file, transcript, wordTs, cls, threshold);
+  renderBatchDashboard(batchResultsAccum);
+
+  // Draw waveform after card is in DOM
+  const cards = document.querySelectorAll('.rcard');
+  const card = cards[cards.length - 1];
+  if (!card) return;
+
+  // Build waveform section
+  const wfWrap = document.createElement('div');
+  wfWrap.className = 'waveform-wrap';
+  wfWrap.innerHTML = `
+    <div style="font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;">WAVEFORM</div>
+    <canvas class="waveform-canvas" id="wf_${Date.now()}" style="height:56px;"></canvas>
+    <div class="wf-controls">
+      <span>${file.name}</span>
+      <span class="wf-time" id="wft_${Date.now()}">0:00</span>
+    </div>`;
+
+  // Insert after audio-bar
+  const audioBar = card.querySelector('.audio-bar');
+  if (audioBar) {
+    audioBar.insertAdjacentElement('afterend', wfWrap);
+    const canvas = wfWrap.querySelector('canvas');
+    const flaggedTs = (cls.flagged_timestamps || []).map(t => ({ start:t.start, end:t.end }));
+    // Defer to let layout settle
+    setTimeout(() => drawWaveform(file, canvas, flaggedTs), 150);
+
+    // Wire audio time display
+    const audio = audioBar.querySelector('audio');
+    const timeEl = wfWrap.querySelector('.wf-time');
+    if (audio && timeEl) {
+      audio.addEventListener('timeupdate', () => { timeEl.textContent = fmt(audio.currentTime); });
+    }
+  }
+};
+
+</script>
+</body>
+</html>

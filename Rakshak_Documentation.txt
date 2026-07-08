@@ -1,0 +1,190 @@
+﻿Rakshak ASR: Punjabi Audio Intelligence Pipeline
+Rakshak ASR is an automated surveillance and analysis pipeline designed to assist law enforcement agencies. It converts Punjabi telephonic audio recordings into text and performs deep linguistic analysis to identify criminal intent or the use of illegal terminology.
+Project Overview:
+Phase 1: Neural Acoustic Processing (STT)
+This phase focuses on converting raw waveforms into high-fidelity Punjabi text.
+Development & Training
+* Dataset: Fine-tuned using the LDCIL (Linguistic Data Consortium for Indian Languages) sentence-s directory.
+* Hardware: Trained on a 40GB NVIDIA A100 GPU to facilitate the massive 1-billion parameter architecture.
+* Model: Uses the fine-tuned mms_punjabi_finetuned (based on Meta’s MMS-1B).
+* Performance: Achieved a 30.91% Avg. WER, a 50% improvement over previous benchmarks (60% WER).
+Execution Pipeline
+1. Audio Ingestion: Accepts .wav or .mp3. Resamples to 16kHz mono to match the training distribution of the MMS-1B model.
+2. MMS Adapter Loading: Dynamically loads the Punjabi (pan) language adapter into the Wav2Vec2 backbone.
+3. Feature Extraction: Converts raw audio into log-mel filter bank features.
+4. CTC Decoding: Predicts character probabilities, outputting a raw Gurmukhi transcript.
+5. Timestamp Generation: Calculates specific time-offsets for every word, essential for legal evidence mapping.
+Phase 2: Linguistic Intelligence (NLU)
+This phase acts as the "Cognitive Layer," analyzing the transcript for criminal intent.
+Development & Training
+* Dataset: A custom dataset was created by web-scraping Punjabi news channels to capture contemporary criminal vocabulary and regional slang.
+* Processing: Data cleaning and dataset creation were performed on CPU clusters.
+* Model: Fine-tuned MuRIL (Multilingual Representations for Indian Languages) on Kaggle GPUs to optimize for Punjabi semantic nuances.
+Intelligence Pipeline
+1. Normalization:
+   * Unicode Standardization: Cleans character variations (NFC normalization).
+   * Noise Filtering: Removes stop-words and ASR artifacts.
+   * Code-Switching Logic: Identifies English/Hindi criminal terms (e.g., "gang", "pistol") embedded in Punjabi speech.
+2. Fuzzy Lexicon Search: Matches words against a Criminal Dictionary using Levenshtein Distance (RapidFuzz) to catch slurred words or ASR misspellings.
+3. Severity Scoring: Assigns a weight ($w$) to each match based on crime categories (Narcotics, Violence, etc.).
+4. Risk Aggregation: Computes a final Threat Score based on keyword frequency, severity, MuRIL intent confidence, and ASR confidence.
+Integration:
+  
+
+
+Installation & Setup
+1. Install Dependencies
+Ensure you have Python 3.9+ installed. It is highly recommended to use a virtual environment.
+
+
+# Install core requirements
+pip install -r requirements.txt
+
+
+# Ensure FFmpeg is installed on your system for audio decoding
+# Ubuntu: sudo apt install ffmpeg | Mac: brew install ffmpeg
+
+
+	2. Model Preparation
+Download the following fine-tuned models from the provided Drive link and place them in your project directory:
+* STT Model: mms_punjabi_finetuned (Meta MMS base).
+* Intent Model: intent_model (Fine-tuned MuRIL for Punjabi/Multilingual NLU).
+3. Launch the Backend
+The FastAPI server acts as the orchestrator for both models.
+python server.py
+	The server will initialize on http://localhost:8000.
+4. Access the Interface
+Open the index.html file in any modern web browser to interact with the pipeline.
+Hardware Summary
+* Phase 1 Training: 40GB Nvidia A100.
+* Phase 2 Training: Kaggle GPU / CPU.
+* Backend: Developed with FastAPI and hosted on localhost:8000 for development testing.
+* Frontend: HTML and Javascript
+Inference: Optimized for CUDA with a seamless CPU fallback
+End-to-End Workflow
+When an audio file is uploaded, the following chain reaction occurs:
+1. Ingestion: server.py receives the audio, standardizes it to 16kHz, and saves a temporary buffer.
+2. Phase 1 (Transcription): The fine-tuned MMS Model processes the audio. It outputs a Punjabi transcript and generates Word-Level Timestamps.
+3. Phase 2 (Normalization): The transcript is passed through the preprocessing.py logic (from phase2.ipynb) to handle Gurmukhi Unicode normalization and noise removal.
+4. Phase 2 (Intelligence): * The MuRIL-based Intent Model classifies the overall conversation.
+   * The Fuzzy Lexicon Matcher identifies specific illegal keywords (Narcotics, Violence, etc.).
+5. Data Synthesis: The server maps flagged words back to the Phase 1 timestamps.
+6. Delivery: The frontend receives a JSON object containing the full transcript, high-risk segments, and the calculated threat score.
+Fallback Behavior
+To ensure the system is "Police-Ready" even under suboptimal conditions:
+* ASR Confidence Fallback: If the MMS model reports low confidence ($< 0.5$), Phase 2 triggers a "Heavier Fuzzy Matching" mode to catch phonetic variations of illegal words.
+* Dependency Fallback: If a GPU is not detected, the system automatically falls back to CPU inference (though latency will increase).
+* Model Graceful Failure: If the MuRIL intent classifier is uncertain, the system defaults to a "Keyword-Only" risk score to ensure no critical words are missed.
+API Reference
+POST /pipeline
+The primary endpoint for full analysis.
+Accepts multipart/form-data:
+* File - audio file
+* Language - default:”pa”
+* Threshold - 30
+* Success Response (200 OK):
+  
+
+	POST /classify
+Text-only classification. Accepts JSON:
+
+
+  
+
+	
+
+GET /health
+Returns the status of loaded models and system memory usage.
+
+
+
+
+
+
+
+
+
+
+
+
+Troubleshooting
+Issue
+	Cause
+	Solution
+	RuntimeError: CUDA out of memory
+	MMS/MuRIL are large models.
+	Reduce batch size or set device="cpu" in server.py.
+	FileNotFoundError: ffmpeg
+	The system lacks audio codecs.
+	Install FFmpeg and add it to your system PATH.
+	Poor Accuracy
+	Audio is not 16kHz or too noisy.
+	Check if librosa resampling is functioning correctly in Phase 1.
+	Gurmukhi rendering issues
+	Text encoding mismatch.
+	Ensure your HTML/Browser is set to UTF-8 and supports Gurmukhi fonts.
+	
+
+
+
+Phase 1: Speech-to-Text Development
+The Phase 1 directory is organized into three modules to handle the full lifecycle of the ASR model, from raw audio augmentation to final evaluation.
+1. /preprocess (Data Engineering)
+The Phase 1 directory handles the full lifecycle of the ASR model. Training was performed on a 40GB NVIDIA A100 GPU to facilitate the massive 1-billion parameter architecture.
+1./preprocess (Data Engineering)
+   * Purpose: Handles the LDCIL / sentence-s dataset to simulate real-world surveillance conditions.
+   * Audio Pipeline: Auto-resampling to 16kHz.
+   * Augmentations: Injects Gaussian noise, ambient static (prison sounds), and applies Telephonic Simulation (300Hz - 3400Hz bandpass filter).
+   * Data Logic: Handles 80/20 train/test splits based on CSV metadata 
+      * Input Requirement: A CSV containing filepath, DIALECT, and GENDER metadata.
+2. /train_scripts (Model Fine-tuning)
+This module uses the preprocessed audio and ground-truth transcriptions to optimize the weights of a pre-trained model.
+* Benchmarks: We tested several architectures, achieving a significant breakthrough over previous work:
+   * Whisper-Small: ~72.98% WER.
+   * Whisper-Large-V2 (Punjabi): ~63.57% WER.
+   * Meta MMS-1B (Best): 30.91% Avg. WER.
+* Innovation: We improved upon previous senior projects (60% WER) by 50%, making the facebook/mms-1b-all model the core backbone of Rakshak ASR.
+3. /test_scripts (Evaluation)
+Used to validate the saved weights against the test set.
+* Metrics: Calculates Word Error Rate (WER) 
+* Inference: Provides utility scripts to run single-file transcriptions for manual verification.
+Phase 2: Intent & Risk Identification
+The phase2.ipynb file contains the logic for turning text into actionable intelligence. This module is used after Phase 1 generates a transcript.
+Phase 2 focuses on semantic intelligence. The dataset was created on CPU clusters via web-scraping Punjabi news, and the model was fine-tuned on Kaggle GPUs (GPU T4x2).
+1. Data Cleaning & Normalization
+Since ASR output can be noisy, the notebook implements a Punjabi-specific cleaning pipeline:
+* Unicode Standardization: Ensures that characters with bindi or tippi are represented consistently for the search engine.
+* Stop-word Removal: Filters out common Punjabi filler words to focus on "intent-bearing" nouns and verbs.
+2. Risk Detection Logic
+The detection is powered by a Hybrid Semantic Engine:
+* MuRIL Intent Classifier: Uses a fine-tuned MuRIL model to classify the broad context of the text (e.g., "Violence" vs. "Normal").
+* Fuzzy Keyword Spotting: Implements RapidFuzz to check the transcript against a specialized Criminal Lexicon.
+   * Example: If a suspect uses slang for narcotics (e.g., "Chitta"), the fuzzy matcher identifies it even if the STT model makes a minor spelling error.
+3. Risk Scoring Algorithm
+The notebook calculates a final Threat Score (0-1) by combining:
+1. Keyword Severity: Are the words "Low Risk" (slang) or "High Risk" (explicit threats)?
+2. Model Probability: How confident is the MuRIL model about the intent?
+3. ASR Confidence: Weights the risk lower if the audio quality was extremely poor to prevent false positives.
+Execution: Logic from this notebook is exported to server.py to power the lexicon_match and compute_risk production functions. 
+
+
+How to Run Phase 2
+1. Load the Notebook: Open phase2.ipynb in Jupyter or Colab.
+2. Set the Input: Provide the transcript string generated from Phase 1.
+3. Execute Analysis: Run the cells sequentially to perform normalization, classification, and scoring.
+4. Export Logic: The refined functions from this notebook are what populate the lexicon_match and compute_risk functions in the main server.py.
+
+
+Integration Summary
+Phase
+	Input
+	Primary Logic
+	Output
+	Phase 1
+	Raw Audio (.wav)
+	MMS Fine-tuning
+	Punjabi Transcript
+	Phase 2
+	Transcript Text
+	MuRIL + Fuzzy Lexicon
+	Risk Score & Intent Category
